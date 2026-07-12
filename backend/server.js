@@ -24,18 +24,21 @@ app.get('/', (req, res) => {
 
 // Temporary route to test Database connection without needing Postman
 app.get('/api/test-db', async (req, res) => {
-  const mongoose = require('mongoose');
-  const state = mongoose.connection.readyState;
-  const states = {
-    0: 'Disconnected',
-    1: 'Connected',
-    2: 'Connecting',
-    3: 'Disconnecting',
-  };
-  res.json({ 
-    database_status: states[state] || 'Unknown',
-    message: state === 1 ? 'Backend is successfully fetching data from MongoDB!' : 'Backend cannot connect to MongoDB. Check your MONGO_URI.'
-  });
+  try {
+    const mongoose = require('mongoose');
+    // Wait for mongoose to finish connecting if it's in progress
+    if (mongoose.connection.readyState === 2) {
+      await new Promise(resolve => mongoose.connection.once('open', resolve));
+    }
+    
+    const state = mongoose.connection.readyState;
+    res.json({ 
+      database_status: state === 1 ? 'Connected' : 'Disconnected',
+      message: state === 1 ? 'Backend is successfully fetching data from MongoDB!' : 'Backend cannot connect to MongoDB. Check your MONGO_URI.'
+    });
+  } catch (error) {
+    res.json({ database_status: 'Error', message: error.message });
+  }
 });
 
 app.use(errorHandler);
