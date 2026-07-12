@@ -17,6 +17,11 @@ app.use(express.urlencoded({ extended: false }));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/notes', require('./routes/notes'));
 
+// Add a root route so it doesn't show "Cannot GET /"
+app.get('/', (req, res) => {
+  res.send('API is running...');
+});
+
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
